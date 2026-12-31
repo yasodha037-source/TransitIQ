@@ -1,0 +1,939 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransitIQ | Public Transport Intelligence</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg: #080e1c;
+    --panel: rgba(20, 31, 52, .78);
+    --text: #eef5ff;
+    --muted: #9baac1;
+    --blue: #38bdf8;
+    --teal: #2dd4bf;
+    --purple: #c084fc;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+.app { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 250px;
+    background: #0c1426;
+    border-right: 1px solid #ffffff12;
+    padding: 28px 17px;
+    position: fixed;
+    height: 100vh;
+    z-index: 10;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 800;
+    padding: 0 12px 35px;
+    color: #fff;
+}
+
+.logo span { color: var(--blue); }
+
+.logo small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 3px;
+    margin-top: 7px;
+}
+
+.nav-label {
+    color: #71819a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 12px;
+}
+
+.nav-btn {
+    display: flex;
+    width: 100%;
+    padding: 15px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #a8b6cc;
+    text-align: left;
+    border-radius: 12px;
+    margin: 7px 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: .3s;
+}
+
+.nav-btn:hover, .nav-btn.active {
+    background: linear-gradient(110deg,#16436a,#18294b);
+    color: white;
+    border-color: #38bdf844;
+    transform: translateX(4px);
+    box-shadow: 0 8px 25px #0284c722;
+}
+
+.nav-icon { width: 30px; font-size: 17px; }
+
+/* MAIN */
+
+.main {
+    margin-left: 250px;
+    width: calc(100% - 250px);
+    padding: 30px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    gap: 15px;
+}
+
+.topbar h1 { font-size: 25px; }
+
+.topbar p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 7px;
+}
+
+.status {
+    background: #0d342d;
+    color: #5eead4;
+    padding: 10px 15px;
+    border-radius: 20px;
+    font-size: 11px;
+    border: 1px solid #14b8a644;
+}
+
+/* PAGES */
+
+.page {
+    display: none;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 75vh;
+    padding: 25px;
+    border-radius: 22px;
+    border: 1px solid #ffffff15;
+}
+
+.page.active {
+    display: block;
+    animation: pageIn .5s ease;
+}
+
+@keyframes pageIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 3D BACKGROUND DECORATIONS */
+
+.page::before, .page::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+#overview {
+    background:
+    radial-gradient(ellipse at 80% 10%,#164b7955,transparent 40%),
+    linear-gradient(135deg,#101d35,#101426);
+}
+
+#routes {
+    background:
+    radial-gradient(ellipse at 80% 20%,#0284c766,transparent 35%),
+    linear-gradient(135deg,#071c35,#102d50,#10162c);
+    border-color: #0284c755;
+}
+
+#routes::before {
+    width: 360px;
+    height: 130px;
+    right: -40px;
+    top: 30px;
+    background:
+    linear-gradient(170deg,transparent 43%,#38bdf822 44%,#38bdf822 46%,transparent 47%),
+    repeating-linear-gradient(90deg,transparent 0 55px,#38bdf822 56px 58px);
+    transform: perspective(350px) rotateX(55deg) rotateZ(-15deg);
+    filter: drop-shadow(0 20px 20px #0008);
+}
+
+#routes::after {
+    content: "🚌";
+    font-size: 115px;
+    right: 45px;
+    top: 45px;
+    opacity: .17;
+    transform: perspective(500px) rotateY(-25deg) rotateX(10deg);
+    filter: drop-shadow(15px 20px 15px #000);
+}
+
+#stops {
+    background:
+    radial-gradient(ellipse at 80% 20%,#0d948866,transparent 35%),
+    linear-gradient(135deg,#062a2b,#103b42,#101c30);
+    border-color: #14b8a655;
+}
+
+#stops::before {
+    width: 330px;
+    height: 240px;
+    right: 0;
+    top: 30px;
+    background:
+    repeating-linear-gradient(0deg,transparent 0 40px,#2dd4bf18 41px 43px),
+    repeating-linear-gradient(90deg,transparent 0 55px,#2dd4bf18 56px 58px);
+    transform: perspective(400px) rotateX(45deg) rotateZ(-15deg);
+}
+
+#stops::after {
+    content: "📍";
+    font-size: 125px;
+    right: 60px;
+    top: 45px;
+    opacity: .18;
+    transform: perspective(400px) rotateY(-20deg);
+    filter: drop-shadow(15px 20px 15px #000);
+}
+
+#prediction {
+    background:
+    radial-gradient(ellipse at 80% 20%,#9333ea66,transparent 35%),
+    linear-gradient(135deg,#180b35,#32164d,#10152e);
+    border-color: #a855f755;
+}
+
+#prediction::before {
+    width: 350px;
+    height: 230px;
+    right: 0;
+    top: 20px;
+    background:
+    radial-gradient(circle,#d8b4fc 2px,transparent 4px),
+    repeating-linear-gradient(45deg,transparent 0 35px,#c084fc20 36px 38px);
+    background-size: 45px 45px,auto;
+    transform: perspective(400px) rotateX(35deg);
+}
+
+#prediction::after {
+    content: "🧠";
+    font-size: 130px;
+    right: 55px;
+    top: 45px;
+    opacity: .16;
+    filter: drop-shadow(15px 20px 20px #000);
+    transform: perspective(400px) rotateY(-20deg);
+}
+
+/* CONTENT */
+
+.section-title {
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+}
+
+.section-sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 27px;
+    position: relative;
+    z-index: 1;
+}
+
+#routes .section-title { color: #7dd3fc; }
+#stops .section-title { color: #5eead4; }
+#prediction .section-title { color: #d8b4fe; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+    position: relative;
+    z-index: 1;
+}
+
+.stat-card {
+    background: linear-gradient(145deg,#1a2c48,#101a30);
+    border: 1px solid #ffffff16;
+    padding: 22px;
+    border-radius: 17px;
+    box-shadow: 0 15px 30px #0003;
+    transition: .3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-7px) perspective(500px) rotateX(3deg);
+    border-color: #38bdf866;
+    box-shadow: 0 18px 35px #0284c733;
+}
+
+.stat-icon { font-size: 24px; margin-bottom: 13px; }
+
+.stat-card h3 {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.stat-card p { font-size: 11px; color: var(--muted); }
+
+.panels {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px;
+    position: relative;
+    z-index: 1;
+}
+
+.panel {
+    background: rgba(13,23,42,.82);
+    border: 1px solid #ffffff17;
+    border-radius: 17px;
+    padding: 20px;
+    min-width: 0;
+    box-shadow: 0 15px 35px #0003;
+    backdrop-filter: blur(12px);
+    transition: .3s;
+}
+
+#routes .panel:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 15px 40px #0284c744;
+}
+
+#stops .panel:hover {
+    border-color: #2dd4bf;
+    box-shadow: 0 15px 40px #0d948844;
+}
+
+#prediction .panel:hover {
+    border-color: #c084fc;
+    box-shadow: 0 15px 40px #9333ea55;
+}
+
+.panel h3 {
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.chart-box { height: 270px; position: relative; }
+
+/* PREDICTION */
+
+.prediction-box {
+    max-width: 650px;
+    margin-top: 20px;
+}
+
+.prediction-box label {
+    display: block;
+    font-size: 12px;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+}
+
+.prediction-box input {
+    width: 100%;
+    padding: 15px;
+    border-radius: 10px;
+    background: #0d1930;
+    border: 1px solid #a855f766;
+    color: white;
+    outline: none;
+    margin-bottom: 17px;
+    font-size: 14px;
+}
+
+.predict-btn {
+    background: linear-gradient(110deg,#7c3aed,#c026d3);
+    color: white;
+    border: 0;
+    padding: 14px 25px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: .3s;
+}
+
+.predict-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px #9333ea66;
+}
+
+.result {
+    margin-top: 22px;
+    padding: 20px;
+    background: #21133b;
+    border: 1px solid #a855f755;
+    border-radius: 13px;
+    display: none;
+}
+
+.result h3 { color: #d8b4fe; margin-bottom: 10px; }
+.result p { font-size: 14px; }
+
+.note {
+    color: #a5b4c9;
+    font-size: 11px;
+    margin-top: 18px;
+    line-height: 1.7;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1000px) {
+    .stats { grid-template-columns: repeat(2,1fr); }
+    .panels { grid-template-columns: 1fr; }
+}
+
+@media(max-width:650px) {
+    .sidebar { width: 65px; padding: 15px 5px; }
+    .logo { font-size: 12px; padding: 10px 3px 25px; }
+    .logo small, .nav-label, .nav-text { display: none; }
+    .nav-btn { justify-content: center; padding: 13px 3px; }
+    .nav-icon { width: auto; }
+    .main { margin-left: 65px; width: calc(100% - 65px); padding: 15px; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 9px; }
+    .stat-card { padding: 13px; }
+    .stat-card h3 { font-size: 19px; }
+    .page { padding: 17px; }
+    .topbar h1 { font-size: 19px; }
+    #routes::after, #stops::after, #prediction::after { font-size: 65px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="logo">Transit<span>IQ</span>
+        <small>TRANSPORT INTELLIGENCE</small>
+    </div>
+
+    <div class="nav-label">MAIN MENU</div>
+
+    <button class="nav-btn active" data-page="overview">
+        <span class="nav-icon">◈</span>
+        <span class="nav-text">Dashboard</span>
+    </button>
+
+    <button class="nav-btn" data-page="routes">
+        <span class="nav-icon">🚌</span>
+        <span class="nav-text">Route Analysis</span>
+    </button>
+
+    <button class="nav-btn" data-page="stops">
+        <span class="nav-icon">📍</span>
+        <span class="nav-text">Stop Analysis</span>
+    </button>
+
+    <button class="nav-btn" data-page="prediction">
+        <span class="nav-icon">🧠</span>
+        <span class="nav-text">AI Prediction</span>
+    </button>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+    <header class="topbar">
+        <div>
+            <h1 id="pageTitle">Dashboard Overview</h1>
+            <p>Public Transport Intelligence System | Chennai MTC</p>
+        </div>
+        <div class="status">● SYSTEM ONLINE</div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section class="page active" id="overview">
+
+        <div class="section-title">Welcome to TransitIQ</div>
+        <div class="section-sub">
+            Explore public transport schedules and service patterns.
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-icon">🚌</div>
+                <h3 id="totalRoutes">1,117</h3>
+                <p>Total Routes</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">🚍</div>
+                <h3>49,953</h3>
+                <p>Total Trips</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">📍</div>
+                <h3>5,438</h3>
+                <p>Total Stops</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <h3>1.47M</h3>
+                <p>Scheduled Stop Visits</p>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <h3>Top Routes by Trips</h3>
+                <div class="chart-box">
+                    <canvas id="routeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Hourly Scheduled Services</h3>
+                <div class="chart-box">
+                    <canvas id="hourChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ROUTE ANALYSIS -->
+    <section class="page" id="routes">
+
+        <div class="section-title">Route Analytics</div>
+        <div class="section-sub">
+            Explore route performance, trip distribution and route coverage.
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-icon">🛣️</div>
+                <h3>1,117</h3>
+                <p>Available Routes</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🚍</div>
+                <h3>49,953</h3>
+                <p>Scheduled Trips</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📌</div>
+                <h3>5,438</h3>
+                <p>Network Stops</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <h3>471K+</h3>
+                <p>Shape Records</p>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <h3>Top 10 Routes by Total Trips</h3>
+                <div class="chart-box">
+                    <canvas id="routeChartPage"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Route Coverage - Unique Stops</h3>
+                <div class="chart-box">
+                    <canvas id="coverageChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- STOP ANALYSIS -->
+    <section class="page" id="stops">
+
+        <div class="section-title">Stop Analytics</div>
+        <div class="section-sub">
+            Understand stop activity and scheduled service distribution.
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-icon">📍</div>
+                <h3>5,438</h3>
+                <p>Total Stops</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <h3>1.47M</h3>
+                <p>Scheduled Stop Visits</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <h3>24</h3>
+                <p>Time Periods (Hours)</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🗺️</div>
+                <h3>5438</h3>
+                <p>Mapped Stop Records</p>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <h3>Top 10 Busiest Stops</h3>
+                <div class="chart-box">
+                    <canvas id="stopChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Hourly Stop Visit Distribution</h3>
+                <div class="chart-box">
+                    <canvas id="hourChartPage"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI PREDICTION -->
+    <section class="page" id="prediction">
+
+        <div class="section-title">AI Service Tier Prediction</div>
+        <div class="section-sub">
+            Machine learning based bus service category classification.
+        </div>
+
+        <div class="panels">
+            <div class="panel prediction-box">
+                <h3>🧠 Predict Service Tier</h3>
+
+                <label for="routeNumber">Enter Bus Route Number</label>
+
+                <input
+                    type="text"
+                    id="routeNumber"
+                    placeholder="Example: 101"
+                    value="101"
+                >
+
+                <button class="predict-btn" id="predictButton">
+                    Run AI Prediction →
+                </button>
+
+                <div class="result" id="predictionResult">
+                    <h3>Prediction Result</h3>
+                    <p id="resultText"></p>
+                </div>
+
+                <p class="note">
+                    The model classifies a service tier using timetable-related
+                    features. This is not a live bus tracking or delay prediction system.
+                </p>
+            </div>
+
+            <div class="panel">
+                <h3>About the ML Model</h3>
+
+                <p class="note">
+                    TransitIQ uses a Random Forest classification model
+                    to identify the service tier.
+                </p>
+
+                <p class="note">
+                    <b>Input features:</b><br>
+                    Route number, route type, trip headsign,
+                    direction, stop sequence, hour, latitude and longitude.
+                </p>
+
+                <p class="note">
+                    <b>Output classes:</b><br>
+                    AC, EXECUTIVE, EXPRESS and ORDINARY.
+                </p>
+
+                <p class="note">
+                    The current web form uses fixed demonstration values
+                    for features other than the route number.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<script>
+
+/* PAGE NAVIGATION */
+
+const navButtons = document.querySelectorAll(".nav-btn");
+const pages = document.querySelectorAll(".page");
+
+const pageTitles = {
+    overview: "Dashboard Overview",
+    routes: "Route Analytics",
+    stops: "Stop Analytics",
+    prediction: "AI Prediction"
+};
+
+navButtons.forEach(button => {
+    button.addEventListener("click", () => {
+
+        const selectedPage = button.dataset.page;
+
+        navButtons.forEach(btn => btn.classList.remove("active"));
+        pages.forEach(page => page.classList.remove("active"));
+
+        button.classList.add("active");
+
+        document.getElementById(selectedPage).classList.add("active");
+
+        document.getElementById("pageTitle").textContent =
+            pageTitles[selectedPage];
+
+        setTimeout(() => {
+            Object.values(chartObjects).forEach(chart => {
+                if (chart) chart.resize();
+            });
+        }, 100);
+    });
+});
+
+
+/* CHART CONFIGURATION */
+
+Chart.defaults.color = "#aab8ce";
+Chart.defaults.font.family = "Inter";
+
+const chartObjects = {};
+
+function createBarChart(id, labels, values, label, color, horizontal=false) {
+
+    const canvas = document.getElementById(id);
+
+    if (!canvas) return;
+
+    if (chartObjects[id]) {
+        chartObjects[id].destroy();
+    }
+
+    chartObjects[id] = new Chart(canvas, {
+        type: "bar",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                label: label,
+                data: values,
+                backgroundColor: color,
+                borderRadius: 7,
+                borderWidth: 0
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: horizontal ? "y" : "x",
+
+            plugins: {
+                legend: { display: false }
+            },
+
+            scales: {
+                x: {
+                    grid: { color: "#ffffff0b" },
+                    ticks: { color: "#aab8ce" }
+                },
+                y: {
+                    grid: { color: "#ffffff0b" },
+                    ticks: { color: "#aab8ce" }
+                }
+            }
+        }
+    });
+}
+
+
+/* LOAD DASHBOARD DATA FROM FLASK */
+
+async function loadDashboard() {
+
+    try {
+
+        const response = await fetch("/api/dashboard");
+
+        if (!response.ok) {
+            throw new Error("Dashboard API returned an error");
+        }
+
+        const data = await response.json();
+
+        // Overview route chart
+        createBarChart(
+            "routeChart",
+            data.routes.labels,
+            data.routes.values,
+            "Total Trips",
+            "#38bdf8"
+        );
+
+        // Overview hourly chart
+        createBarChart(
+            "hourChart",
+            data.hours.labels,
+            data.hours.values,
+            "Scheduled Visits",
+            "#a78bfa"
+        );
+
+        // Route analytics
+        createBarChart(
+            "routeChartPage",
+            data.routes.labels,
+            data.routes.values,
+            "Total Trips",
+            "#38bdf8",
+            true
+        );
+
+        createBarChart(
+            "coverageChart",
+            data.coverage.labels,
+            data.coverage.values,
+            "Unique Stops",
+            "#0d9488",
+            true
+        );
+
+        // Stop analytics
+        createBarChart(
+            "stopChart",
+            data.stops.labels,
+            data.stops.values,
+            "Scheduled Visits",
+            "#2dd4bf",
+            true
+        );
+
+        createBarChart(
+            "hourChartPage",
+            data.hours.labels,
+            data.hours.values,
+            "Scheduled Visits",
+            "#14b8a6"
+        );
+
+    } catch (error) {
+
+        console.error("Dashboard loading error:", error);
+
+    }
+}
+
+
+/* AI PREDICTION */
+
+document.getElementById("predictButton").addEventListener("click", async () => {
+
+    const route = document.getElementById("routeNumber").value.trim();
+
+    const resultBox = document.getElementById("predictionResult");
+    const resultText = document.getElementById("resultText");
+    const button = document.getElementById("predictButton");
+
+    if (!route) {
+        alert("Please enter a bus route number.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Predicting...";
+
+    resultBox.style.display = "block";
+    resultText.textContent = "Connecting to ML model...";
+
+    try {
+
+        const response = await fetch("/predict", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                route: route
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Prediction failed");
+        }
+
+        if (data.predicted_service_tier) {
+
+            resultText.textContent =
+                "Predicted Service Tier: " + data.predicted_service_tier;
+
+        } else {
+
+            throw new Error(data.error || "No prediction returned");
+
+        }
+
+    } catch (error) {
+
+        resultText.textContent = "Error: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Run AI Prediction →";
+
+    }
+
+});
+
+
+/* START */
+
+loadDashboard();
+
+</script>
+
+</body>
+</html>
